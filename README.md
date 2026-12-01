@@ -1,13 +1,9 @@
 ## About Combined Scoring
 
-Many different methods exist which score or classify protein-protein interaction interfaces. Here, we combined Local Interaction Score (LIS) (https://doi.org/10.1101/2025.10.10.681672), PPIscreenML (https://doi.org/10.1101/2024.03.16.585347), VoroIF (https://doi.org/10.1002/prot.26554), as well as several AlphFold3-derived measures (ipLDDT and iPAE).
-
-These methods were combined into a single classifier using XGBoost, classifying correctness of models. It was trained on the benchmark set from (Genz et al., 2025) (https://doi.org/10.1002/pro.70327), containing heterodimeric protein structures from the Protein Database (PDB).
+Many different methods exist which score or classify protein-protein interaction interfaces. Here, we combined Local Interaction Score (LIS) (https://doi.org/10.1101/2025.10.10.681672) and PPIscreenML (https://doi.org/10.1101/2024.03.16.585347) to rank potential protein-protein interactions.
 
 ## Install instructions
 Make sure to use a Linux environment, or WSL (Windows Subsystem for Linux).
-
-VoroIF installation according to their install instructions: https://github.com/kliment-olechnovic/voroif-gnn-v2-app
 
 Create a conda environment using environment.yml:
 'conda env create -f environment.yml'
