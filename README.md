@@ -25,102 +25,62 @@ xgboost (<=3.0.5, newer versions are not compatible with PPIscreenML)
 
 ## Use instructions
 
-### Calculating VoroIF scores
-Run the VoroIF command-line tool as follows:
+### Run AF3 predictions
 
-'''bash
-wd="/path/to/af3/predictions"
-voroif_output_folder="/path/to/output/folder"
-seed="1"
-
-for dir in "$wd"/*/; do for model in {0..4}; do fold_name="${dir%/}"; fold_name="${fold_name##*/}"; find "$wd/$fold_name/$fold_name/seed-${seed}_sample-$model/" -type f -name '*.cif' | /path/to/voroif/voroif-gnn-v2-app/voronota-js-voroif-gnn-v2 --conda-env voroif-gnn-v2-env > "$voroif_output_folder/${fold_name}_model_${model}.txt"; done; done
-'''
-
-This puts all VoroIF score files in a single directory. That means the --voroif_dir argument is necessary when running combined_scores.py.
-
-### Run combined scoring
-The combined scoring scripts run for all predicted structures for a single protein-protein interaction. SLURM array jobs are advised for calculation of scores for many PPIs.
+The pipeline script runs for all target sequences in the required FASTA file. It creates SLURM array jobs for parallel computation of MSAs, 3D structures and interaction scores. These three computations are performed separately to ensure optimal usage of GPU resources.
 
 Activate the conda environment created during installing:
-'conda activate combined_scores_test_2'
+'conda activate combined_scores'
 
-The combined scoring command-line options are shown when running combined_scores.py with the --help or -h flags, which give the following output:
-
-'''
-usage: combined_scores.py [-h] --working_directory WORKING_DIRECTORY [--voroif_dir VOROIF_DIR] [--seed SEED] [--precomputed_scores] [--lis_plot LIS_PLOT] [--lis_pae_threshold LIS_PAE_THRESHOLD]
-                          [--lis_distance_threshold LIS_DISTANCE_THRESHOLD]
-
-  -h, --help            show this help message and exit
-  --working_directory, -wd WORKING_DIRECTORY
-                        path to directory containing AlphaFold3 output files
-  --voroif_dir, -vd VOROIF_DIR
-                        [OPTIONAL] path to directory containing all VoroIF output files
-  --seed, -s SEED       [OPTIONAL] model seed used by AlphaFold3. Default: 1
-  --precomputed_scores, -sc
-                        [OPTIONAL] whether lis and ppiscreenml scores are already computed and only combining is necessary
-  --lis_plot, -lp LIS_PLOT
-                        [OPTIONAL] save figure for average values across five models: PAE, LIA, LIS, cLIA, cLIS and ipTM
-  --lis_pae_threshold, -lpae LIS_PAE_THRESHOLD
-                        [OPTIONAL] PAE threshold (Å) for calculating LIS. Default: 12Å
-  --lis_distance_threshold, -ldist LIS_DISTANCE_THRESHOLD
-                        [OPTIONAL] distance threshold (Å) for calculating interface for LIS. Default: 8Å
-'''
-
-When all VoroIF score files are in a single directory, run combined scoring as follows:
-'python combined_scores.py --working_directory /path/to/af3_outputs --voroif_dir /path/to/voroif/dir'
-
-Several output files are stored per protein:
-
-#### all_models_lis_analysis.csv
-Contains all LIS metrics, ipLDDT and iPAE for all models
-
-#### ppiscreenml_classification_results.csv
-Contains all PPIscreenML scores for all models
-
-#### voroif_scores.csv
-Contains all VoroIF scores for all models
-
-#### all_scores.csv
-Contains all computed scores for all models
-
-#### avg_scores.csv
-Contains all computed scores, averaged over all models
-
-#### scores_top_model.csv
-Contains all scores for the model with the highest cLIS
-
-#### all_models_contact_residues.csv
-Contains all interface residues, and all confident interface residues according to PAE values, for all models
-
-
-### Combine results across proteins
-To combine results from multiple predicted PPIs, the merge_protein_dfs.py script can be used.
-
-Running it with the --help or -h flag will give the following output:
+The combined scoring command-line options are shown when running pipeline_concatenated_v4.py with the --help or -h flags, which give the following output:
 
 '''
-usage: merge_protein_dfs.py [-h] --working_directory WORKING_DIRECTORY [--ignore_all_scores] [--ignore_avg_scores] [--ignore_top_scores] [--max_depth MAX_DEPTH]
+usage: script.py [-h] --working_directory WORKING_DIRECTORY --mode
+                 {msa,inference,compute_scores,combine_scores}
+                 [--script_dir SCRIPT_DIR]
+                 [--msa_directory MSA_DIRECTORY]
+                 [--fasta_file FASTA_FILE] [--no_new_jsons]
+                 [--target TARGET] [--too_large_file TOO_LARGE_FILE]
+                 [--njobs NJOBS] [--seed SEED]
+                 [--lis_pae_cutoff LIS_PAE_CUTOFF]
+                 [--lis_distance_cutoff LIS_DISTANCE_CUTOFF]
+                 [--save_lis_plots]
 
 options:
   -h, --help            show this help message and exit
-  --working_directory, -wd WORKING_DIRECTORY
-                        path to directory containing all protein folders
-  --ignore_all_scores, -nall
-                        flag to not combine all 5 models per protein
-  --ignore_avg_scores, -navg
-                        flag to not combine average scores of all proteins
-  --ignore_top_scores, -ntop
-                        flag to not combine scores from top models of all proteins
-  --max_depth, -d MAX_DEPTH
-                        max relative depth from working directory for finding scores files. Default: 2
+  --working_directory WORKING_DIRECTORY
+                        Path to directory containing all results folders
+  --mode {msa,inference,compute_scores,combine_scores}
+                        What part of the pipeline needs to run?
+                        msa: Multiple Sequence Alignments
+                        inference: predicting 3D structures
+                        compute_scores: compute interaction scores
+                        combine_scores: combine interaction scores into a
+                        single score overview
+  --script_dir SCRIPT_DIR
+                        Path to directory containing scripts
+  --msa_directory MSA_DIRECTORY
+                        path to directory for saving MSA files
+  --fasta_file FASTA_FILE
+                        Name of the FASTA file containing all sequences.
+                        Required for MSA and inference. FASTA file should be
+                        saved in the working directory
+  --no_new_jsons         Use this flag if JSON input files are already created
+  --target TARGET       Name of the target protein. Should be included in the
+                        FASTA file
+  --too_large_file TOO_LARGE_FILE
+                        Optional input file containing protein names of
+                        proteins that are too large or should be skipped
+  --njobs NJOBS         Maximum number of SLURM jobs that run in parallel
+  --seed SEED           Seed to use for AF3
+  --lis_pae_cutoff LIS_PAE_CUTOFF
+                        PAE cutoff to use for LIS
+  --lis_distance_cutoff LIS_DISTANCE_CUTOFF
+                        Distance cutoff to use for LIS. Determines which
+                        residues are part of interface
+  --save_lis_plots       Flag to save LIS plots
 '''
-This script outputs three CSV files:
 
-#### combined_all_scores.csv
-Contains all computed scores for all models for all proteins
+Providing the working directory and mode is always required.
 
-#### combined_avg_scores.csv
-Contains all computed scores, averaged over all models per protein, for all proteins
-
-#### combined_top_scores.csv
-Contains all computed scores for the model with the highest cLIS per protein, for all proteins
+The output after the "combine_scores" part of the pipeline is a CSV file with LIS and PPIscreenML for all predicted protein-target interactions.
