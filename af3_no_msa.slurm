@@ -1,20 +1,19 @@
 #!/bin/bash
 #SBATCH --job-name=AlphaFold3_inference
-#SBATCH --output=/data1/stkok/logs/%A_%a.out
-#SBATCH --error=/data1/stkok/logs/%A_%a.err
-#SBATCH --mail-user="s.t.kok@lumc.nl"
+#SBATCH --output=/path/to/output/dir/%A_%a.out
+#SBATCH --error=/path/to/error/dir/%A_%a.err
+#SBATCH --mail-user="[EMAIL ADDRESS]"
 #SBATCH --mail-type="ALL"
 #SBATCH --nodes=1
 #SBATCH --mem=16G
 #SBATCH --time=01:00:00
-#SBATCH --partition=gpu-short
+#SBATCH --partition=[GPU PARTITION ON HPC CLUSTER]
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --gres=gpu:1
-#SBATCH --constraint=A100.80G|A100.4g.40gb|A100.3g.40gb
+#SBATCH --constraint=[TYPE OF GPU NODE, E.G. A100.80G|A100.4g.40gb|A100.3g.40gb]
 
-module load ALICE
-module load alphafold/cc8_3-20250304
+module load alphafold
 
 set -f
 
@@ -36,7 +35,7 @@ echo "Using accession: $SAMPLE"
 alphafold \
 --output_dir=$2/${SAMPLE} \
 --json_path=$3/${SAMPLE}.json \
---model_dir=/data1/databases/AlphaFold3_resources/weights/ \
---db_dir=/data1/databases/AlphaFold3_resources/databases/ \
---pdb_database_path=/data1/databases/AlphaFold3_resources/databases/mmcif_files/
+--model_dir=/path/to/AF3/weights/ \
+--db_dir=/path/to/AF3/databases/ \
+--pdb_database_path=/path/to/AF3/databases/mmcif_files/
 echo "#### Finished structure prediction"
