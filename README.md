@@ -83,4 +83,22 @@ options:
 
 Providing the working directory and mode is always required.
 
+### Example
+
+Suppose you want to look at potential interactions between TGM1 and TGMs 2 and 3. You have an input file (TGMs.fasta) containing 3 sequences in FASTA format: TGM1, TGM2 and TGM3. First you need to compute MSAs:
+
+python pipeline_concatenated_v4.py --working_directory /path/to/wd/ --mode msa --msa_directory /path/to/msa/output/directory --fasta_file TGMs.fasta --target TGM1
+
+This line creates JSON input files, uses these to compute necesssary MSAs for TGMs 1-3 and deposits the MSAs in the msa_directory. Next, you compute 3D (hetero)dimeric structures with AlphaFold3 using these MSAs:
+
+python pipeline_concatenated_v4.py --working_directory /path/to/wd --mode inference --msa_directory /path/to/msa/output/directory --fasta_file TGMs.fasta --target TGM1
+
+This line create JSON input files for inference, uses these to predict (hetero)dimeric structures. It outputs CIF structure files, as well as JSON score files containing among others PAE and ipTM. These outputs will be used for computing LIS and PPIscreenML:
+
+python pipeline_concatenated_v4.py --working_directory /path/to/wd --mode compute_scores 
+
+This line computes LIS and PPIscreenML for all 5 structural models for each protein. The final step is to combine scores for all models and proteins into a single score overview:
+
+python pipeline_concatenated_v4.py --working_directory /path/to/wd --mode combine_scores
+
 The output after the "combine_scores" part of the pipeline is a CSV file with LIS and PPIscreenML for all predicted protein-target interactions.
