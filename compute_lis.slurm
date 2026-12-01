@@ -32,6 +32,6 @@ echo "Using accession: $SAMPLE"
 #cd $SCRATCH
 
 # Perform predictions
-/data1/stkok/.conda/envs/pipeline/bin/python $2/LIS/LIS_AF3.py --working_directory $6/$SAMPLE --lis_pae_cutoff $3 --lis_distance_cutoff $4 --seed $5 --accession $SAMPLE
+python $2/LIS/LIS_AF3.py --working_directory $6/$SAMPLE --lis_pae_cutoff $3 --lis_distance_cutoff $4 --seed $5 --accession $SAMPLE
 
 echo "#### Finished LIS scoring"
