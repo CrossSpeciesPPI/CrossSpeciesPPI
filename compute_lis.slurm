@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=compute_lis
-#SBATCH --output=/path/to/error/dir/%A_%a.out
+#SBATCH --output=/path/to/output/dir/%A_%a.out
 #SBATCH --error=/path/to/error/dir/%A_%a.err
 #SBATCH --mail-user="[EMAIL ADDRESS]"
 #SBATCH --mail-type="ALL"
